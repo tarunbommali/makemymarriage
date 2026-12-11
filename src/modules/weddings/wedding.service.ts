@@ -3,9 +3,10 @@ import type { Types } from "mongoose";
 import { connectToDatabase } from "@/server/db/connect";
 import { AppError } from "@/server/http/errors";
 import * as repository from "./wedding.repository";
-import type { CreateWeddingInput } from "./wedding.schemas";
+import type { CreateWeddingInput, UpdateWeddingInput } from "./wedding.schemas";
 
 type Wedding = NonNullable<Awaited<ReturnType<typeof repository.findWedding>>>;
+const mapFields = ["formattedAddress", "latitude", "longitude", "googlePlaceId"] as const;
 
 function weddingDetails(wedding: Wedding) {
   return {
@@ -39,6 +40,52 @@ export async function getWeddingAccess(userId: Types.ObjectId) {
     membership: { role: membership.role },
     wedding: wedding ? weddingDetails(wedding) : null,
   };
+}
+
+export async function updateWedding({ expected, ...input }: UpdateWeddingInput, userId: Types.ObjectId) {
+  const { connection } = await connectToDatabase();
+  return connection.transaction(async (session) => {
+    const membership = await repository.findWeddingMembership(userId, session);
+    if (!membership) throw new AppError("NOT_FOUND", 404, "Wedding workspace not found.");
+    if (membership.role !== "ADMIN" && membership.role !== "MANAGER") {
+      throw new AppError("FORBIDDEN", 403, "Wedding membership is required.");
+    }
+
+    const { location } = input;
+    const current = expected || location?.city !== undefined || location?.state !== undefined
+      ? await repository.findWedding(membership.weddingId, session)
+      : undefined;
+    if (current === null) throw new AppError("NOT_FOUND", 404, "Wedding workspace not found.");
+
+    if (expected && current) {
+      const conflicts: Record<string, string> = {};
+      function check(key: keyof NonNullable<typeof expected>, next: string | undefined, saved?: string | null) {
+        if (next !== undefined && expected?.[key] !== (saved ?? "") && next !== (saved ?? "")) {
+          conflicts[key] = saved ?? "";
+        }
+      }
+      for (const key of ["groomName", "brideName", "title", "description", "weddingDate", "timeZone"] as const) {
+        check(key, input[key], current[key]);
+      }
+      check("location.city", input.location?.city, current.location?.city);
+      check("location.state", input.location?.state, current.location?.state);
+      if (Object.keys(conflicts).length) {
+        throw new AppError("CONFLICT", 409, "Someone updated these fields while you were editing. Your draft is still here.", conflicts);
+      }
+    }
+
+    const locationChanged = current && (
+      (location?.city !== undefined && location.city !== (current.location?.city ?? "")) ||
+      (location?.state !== undefined && location.state !== (current.location?.state ?? ""))
+    );
+    const clearLocationFields = locationChanged
+      ? mapFields.filter((field) => location?.[field] === undefined)
+      : [];
+    // Transaction retries recheck the saved location, original values, and membership.
+    const wedding = await repository.updateWeddingDetails(membership.weddingId, input, session, clearLocationFields);
+    if (!wedding) throw new AppError("NOT_FOUND", 404, "Wedding workspace not found.");
+    return weddingDetails(wedding);
+  });
 }
 
 function duplicateField(error: unknown, field: string) {

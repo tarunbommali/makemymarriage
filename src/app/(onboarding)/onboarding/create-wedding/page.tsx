@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Heart } from "lucide-react";
 import { accountLink } from "@/components/auth/account-shell";
-import { CreateWeddingForm } from "@/components/workspace/create-wedding-form";
+import { WeddingDetailsForm } from "@/components/workspace/wedding-details-form";
 import { getWeddingAccess } from "@/modules/weddings/wedding.service";
 import { getSession } from "@/server/auth/session";
 import weddingImage from "../../../../../public/images/wedding-preview.webp";
@@ -44,7 +44,7 @@ export default async function CreateWeddingPage() {
           ) : (
             <>
               <p className="mt-3 text-sm leading-6 text-text-secondary">Tell us who’s getting married, when, and where.</p>
-              <CreateWeddingForm />
+              <WeddingDetailsForm />
             </>
           )}
         </div>

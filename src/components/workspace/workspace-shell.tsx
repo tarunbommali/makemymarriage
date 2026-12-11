@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Heart, LayoutDashboard, UserRound, Users } from "lucide-react";
+import { Heart, LayoutDashboard, Settings, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -8,7 +8,7 @@ import { accountLink } from "@/components/auth/account-shell";
 
 const navigation = [
   { label: "Dashboard", href: "/app/dashboard", icon: LayoutDashboard },
-  { label: "Wedding details", href: "/app/dashboard#wedding-details", icon: CalendarDays },
+  { label: "Settings", href: "/app/settings", icon: Settings },
   { label: "Members", href: "/app/settings/members", icon: Users, adminOnly: true },
   { label: "Account", href: "/account", icon: UserRound },
 ];
