@@ -31,8 +31,8 @@ Request `GET /api/health` at http://localhost:3000/api/health. The endpoint ping
 | --- | --- | --- |
 | `MONGODB_URI` | For authentication and database readiness | Replica-set MongoDB URI including the database name |
 | `NEXT_PUBLIC_APP_URL` | For auth requests and reset links | The browser-facing origin, such as `http://localhost:3000`, without a path, query, or fragment |
-| `RESEND_API_KEY` | For password reset email | Server-side Resend API key |
-| `EMAIL_FROM` | For password reset email | Sender on a verified domain, such as `Make My Marriage <weddings@example.com>` |
+| `RESEND_API_KEY` | For password resets and member invitations | Server-side Resend API key |
+| `EMAIL_FROM` | For password resets and member invitations | Sender on a verified domain, such as `Make My Marriage <weddings@example.com>` |
 | `SECURITY_HMAC_SECRET` | For auth rate limits | A unique secret generated from at least 32 random bytes |
 
 Keep credentials in the ignored `.env.local` file or your host's secret settings. Use the deployed HTTPS origin in production. During development with an empty `RESEND_API_KEY`, reset requests still return the generic success message and the server skips email delivery without logging the reset link. Later integrations are tracked in [System Design](SYSTEM_DESIGN.md#4-foundation-and-later-integrations).
@@ -51,4 +51,4 @@ npm.cmd run start
 
 Stop the development server first if it occupies port 3000. See the [PRD](PRD.md#16-product-release-strategy) for the V1 release phases.
 
-For local password-reset QA, use a disposable @example.test account and a loopback app origin. In development with an empty Resend key, the app writes the latest reset URL for that address to .make-my-marriage/qa-mail under the Windows user temp directory or the home directory on other platforms. The filename is the lowercase email address hashed with SHA-256 (hex), followed by .txt. Treat this file as private and remove it after testing.
+For local email QA, use a disposable `@example.test` account and a loopback app origin. In development with an empty Resend key, the app writes the latest link to `.make-my-marriage/qa-mail` under the Windows user temp directory or the home directory on other platforms. The filename is the SHA-256 hex digest of `JSON.stringify([origin, lowercaseEmail])` for a password reset or `JSON.stringify([origin, lowercaseEmail, "member-invitation"])` for a member invitation, followed by `.txt`. Treat these files as private and remove them after testing.

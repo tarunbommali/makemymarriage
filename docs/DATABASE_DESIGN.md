@@ -381,6 +381,7 @@ Wedding {
   },
 
   createdByUserId: ObjectId,
+  membershipRevision: Number?, // Internal counter for serializing membership changes
   deletedAt: Date?,
 
   createdAt: Date,
