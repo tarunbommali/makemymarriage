@@ -360,6 +360,8 @@ Authentication required. Returns the current wedding's details, location, websit
 
 Admin and Manager allowed. Partial update of wedding details and location. Existing `website.slug` remains immutable when names or wedding date change.
 
+Wedding Settings sends an optional `expected` snapshot containing the original string values for groomName, brideName, weddingDate, timeZone, title, description, location.city and location.state. The two location keys are dotted keys in the snapshot. Empty optional fields use an empty string. If an edited field has a different saved value from both its original and proposed values, the entire update returns `409 CONFLICT`. Error details map the conflicting fields to their latest saved values. Edits to separate fields can be saved independently.
+
 ---
 
 # 20. Wedding Dashboard
