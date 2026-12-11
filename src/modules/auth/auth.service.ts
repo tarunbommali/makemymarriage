@@ -1,6 +1,8 @@
 import "server-only";
 import type { ClientSession } from "mongoose";
 import type { z } from "zod";
+import type { Types } from "mongoose";
+import { getWeddingAccess } from "@/modules/weddings/wedding.service";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { generateToken, hashToken } from "@/server/auth/tokens";
 import { connectToDatabase } from "@/server/db/connect";
@@ -22,6 +24,19 @@ function newSession() {
 
 export function invalidCredentials() {
   return new AppError("INVALID_CREDENTIALS", 401, "Invalid email or password.");
+}
+
+export async function getWeddingContext(userId: Types.ObjectId) {
+  const { membership, wedding } = await getWeddingAccess(userId);
+  return {
+    membership,
+    wedding: wedding ? {
+      id: wedding.id,
+      brideName: wedding.brideName,
+      groomName: wedding.groomName,
+      weddingDate: wedding.weddingDate,
+    } : null,
+  };
 }
 
 export async function signup(input: z.infer<typeof signupSchema>, client: string | undefined) {
@@ -64,7 +79,7 @@ export async function login(input: z.infer<typeof loginSchema>, client: string |
   const matched = await verifyPassword(input.password, user?.passwordHash ?? unknownUserHash);
   if (!user || !matched) throw invalidCredentials();
 
-  const { membership } = await repository.getWeddingContext(user._id);
+  const { wedding } = await getWeddingAccess(user._id);
   const { token, tokenHash, expiresAt } = newSession();
   await connection.transaction(async (transaction) => {
     // Serialize session creation with a concurrent reset of this password.
@@ -73,7 +88,7 @@ export async function login(input: z.infer<typeof loginSchema>, client: string |
     await repository.createSession(user._id, tokenHash, expiresAt, transaction);
   });
 
-  return { user: repository.publicUser(user), hasWedding: Boolean(membership), token, expiresAt };
+  return { user: repository.publicUser(user), hasWedding: Boolean(wedding), token, expiresAt };
 }
 
 export async function sendPasswordReset(email: string) {

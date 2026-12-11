@@ -158,7 +158,7 @@ function WorkspacePreview() {
 
 export default async function HomePage() {
   const session = await getSession().catch(() => null);
-  const startHref = session ? "/account" : "/signup";
+  const startHref = session ? "/welcome" : "/signup";
 
   return (
     <div id="top" className="font-sans">
@@ -171,7 +171,10 @@ export default async function HomePage() {
           </nav>
           <div className="flex flex-wrap items-center gap-3">
             {session ? (
-              <Link href="/account" className={`${primary} max-sm:px-3`}>Account</Link>
+              <>
+                <Link href="/account" className={`inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-primary hover:underline ${focus}`}>Account</Link>
+                <Link href={startHref} className={`${primary} max-sm:px-3`}>Workspace</Link>
+              </>
             ) : (
               <>
                 <Link href="/login" className={`inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-primary hover:underline ${focus}`}>Log in</Link>
@@ -194,7 +197,7 @@ export default async function HomePage() {
               </h1>
               <p className="mt-6 max-w-md text-base leading-7 text-text-secondary sm:text-lg sm:leading-8">Plan every ceremony, coordinate with family, and keep RSVPs, vendor balances, and wedding photos together.</p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link href={startHref} className={primary}>{session ? "Your Account" : "Create an account"}</Link>
+                <Link href={startHref} className={primary}>{session ? "Open Workspace" : "Create an account"}</Link>
                 <a href="#how-it-works" className={secondary}>See How It Works <ArrowDown size={15} aria-hidden="true" /></a>
               </div>
             </div>
@@ -356,9 +359,9 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-primary px-6 py-9 text-on-primary sm:px-10 sm:py-12">
             <div>
               <h2 id="closing-title" className={heading}>Plan together. Celebrate without the chaos.</h2>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-on-primary/85">{session ? "Open your account to continue." : "Create your account to get started."}</p>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-on-primary/85">{session ? "Open your wedding workspace to continue." : "Create your account to get started."}</p>
             </div>
-            <Link href={startHref} className="inline-flex min-h-11 items-center rounded-full bg-bg-canvas px-5 py-2.5 text-sm font-semibold text-primary hover:bg-bg-selected focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-on-primary">{session ? "Your Account" : "Create an account"}</Link>
+            <Link href={startHref} className="inline-flex min-h-11 items-center rounded-full bg-bg-canvas px-5 py-2.5 text-sm font-semibold text-primary hover:bg-bg-selected focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-on-primary">{session ? "Open Workspace" : "Create an account"}</Link>
           </div>
         </section>
       </main>

@@ -5,6 +5,6 @@ import { getSession } from "@/server/auth/session";
 export const metadata = { title: "Sign up · Make My Marriage" };
 
 export default async function SignupPage() {
-  if (await getSession()) redirect("/account");
+  if (await getSession()) redirect("/welcome");
   return <AuthForm mode="signup" />;
 }

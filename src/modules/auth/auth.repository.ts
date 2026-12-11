@@ -50,38 +50,6 @@ export function deleteSession(sessionId: Types.ObjectId) {
   return SessionModel.deleteOne({ _id: sessionId });
 }
 
-export async function getWeddingContext(userId: Types.ObjectId) {
-  const { connection } = await connectToDatabase();
-  const membership = await connection.collection<{
-    userId: Types.ObjectId;
-    weddingId: Types.ObjectId;
-    role: "ADMIN" | "MANAGER";
-  }>("wedding_memberships").findOne({ userId });
-
-  if (!membership) return { membership: null, wedding: null };
-
-  const wedding = await connection.collection<{
-    _id: Types.ObjectId;
-    brideName: string;
-    groomName: string;
-    weddingDate: string;
-    deletedAt?: Date | null;
-  }>("weddings").findOne(
-    { _id: membership.weddingId, deletedAt: null },
-    { projection: { brideName: 1, groomName: 1, weddingDate: 1 } },
-  );
-
-  return {
-    membership: { role: membership.role },
-    wedding: wedding ? {
-      id: wedding._id.toString(),
-      brideName: wedding.brideName,
-      groomName: wedding.groomName,
-      weddingDate: wedding.weddingDate,
-    } : null,
-  };
-}
-
 export function createResetToken(userId: Types.ObjectId, tokenHash: string, expiresAt: Date) {
   return PasswordResetTokenModel.create({ userId, tokenHash, expiresAt });
 }

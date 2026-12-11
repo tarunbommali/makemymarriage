@@ -1,5 +1,5 @@
 import { privateResponse } from "@/modules/auth/auth.http";
-import { getWeddingContext } from "@/modules/auth/auth.repository";
+import { getWeddingContext } from "@/modules/auth/auth.service";
 import { requireSession } from "@/server/auth/session";
 import { dataResponse, errorResponse } from "@/server/http/responses";
 

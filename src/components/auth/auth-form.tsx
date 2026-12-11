@@ -86,7 +86,7 @@ export function AuthForm({ mode, token }: { mode: keyof typeof forms; token?: st
       }
 
       if (isLogin || isSignup) {
-        router.replace(isSignup ? "/welcome" : "/account");
+        router.replace("/welcome");
         router.refresh();
       } else {
         setIsComplete(true);

@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { accountButton } from "@/components/auth/account-shell";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { getSession } from "@/server/auth/session";
 
@@ -18,7 +20,10 @@ export default async function AccountPage() {
         <dt className="text-xs font-semibold text-text-secondary">Account email</dt>
         <dd className="mt-1 text-sm break-all">{session.user.email}</dd>
       </dl>
-      <LogoutButton />
+      <div className="space-y-3">
+        <Link href="/welcome" className={`w-full ${accountButton}`}>Open wedding workspace</Link>
+        <LogoutButton />
+      </div>
     </>
   );
 }
