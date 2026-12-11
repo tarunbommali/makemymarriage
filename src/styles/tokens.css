@@ -1,0 +1,145 @@
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/playfair-display.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/playfair-display-extended.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0100-024F, U+1E00-1EFF, U+20AD-20C0;
+}
+
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/playfair-display-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans-extended.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+0100-024F, U+1E00-1EFF, U+20AD-20C0;
+}
+
+:root {
+  --bg-page: #F7EFEA;
+  --bg-surface: #FFFFFF;
+  --border-subtle: #EAE2DC;
+  --border-control: #957477;
+  --workspace-border: #C9A8A9;
+  --workspace-stat-bg: #F5E8E2;
+  --workspace-stat-border: #E5CCC3;
+  --accent-primary: #681E2D;
+  --text-primary: #1E1B18;
+  --text-muted: #6E645F;
+  --btn-soft-bg: #F5EBE4;
+  --btn-soft-text: var(--accent-primary);
+
+  --accent-hover: #501421;
+  --accent-secondary: #C95C6A;
+  --accent-gold: #C9A24D;
+  --bg-muted: #FBF6F2;
+  --btn-soft-hover: #EDDAD0;
+  --text-on-accent: var(--bg-surface);
+  --state-success: #3F8063;
+  --state-warning: #C98A35;
+  --state-error: #B94A48;
+  --brand-whatsapp: #25D366;
+  --note-accent: #984337;
+  --timeline-line: #C48E80;
+  --photo-card-border: #E4C5B9;
+  --avatar-sand: #EFDBC8;
+  --avatar-umber: #6E3F28;
+  --avatar-sage: #DFEAE1;
+  --avatar-forest: #305A40;
+  --family-canvas: #FCF8F6;
+  --family-quote: #F6ECE4;
+  --editorial-icon: #F0E4DF;
+  --editorial-gold-icon: #F1EBDE;
+  --editorial-detail: #785D43;
+  --quote-ink: #76543C;
+  --avatar-rose: #E9CBD0;
+  --avatar-olive: #DFD9C7;
+}
+
+@theme static {
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-primary: var(--accent-primary);
+  --color-primary-hover: var(--accent-hover);
+  --color-secondary: var(--accent-secondary);
+  --color-accent: var(--accent-gold);
+  --color-bg-canvas: var(--bg-page);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-muted: var(--bg-muted);
+  --color-bg-selected: var(--btn-soft-bg);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-muted);
+  --color-border: var(--border-subtle);
+  --color-control-border: var(--border-control);
+  --color-workspace-border: var(--workspace-border);
+  --color-workspace-stat: var(--workspace-stat-bg);
+  --color-workspace-stat-border: var(--workspace-stat-border);
+  --color-on-primary: var(--text-on-accent);
+  --color-soft-button: var(--btn-soft-bg);
+  --color-soft-button-text: var(--btn-soft-text);
+  --color-soft-button-hover: var(--btn-soft-hover);
+  --color-success: var(--state-success);
+  --color-warning: var(--state-warning);
+  --color-error: var(--state-error);
+  --color-whatsapp: var(--brand-whatsapp);
+  --color-note-accent: var(--note-accent);
+  --color-timeline-line: var(--timeline-line);
+  --color-photo-card-border: var(--photo-card-border);
+  --color-avatar-sand: var(--avatar-sand);
+  --color-avatar-umber: var(--avatar-umber);
+  --color-avatar-sage: var(--avatar-sage);
+  --color-avatar-forest: var(--avatar-forest);
+  --color-family-canvas: var(--family-canvas);
+  --color-family-quote: var(--family-quote);
+  --color-editorial-icon: var(--editorial-icon);
+  --color-editorial-gold-icon: var(--editorial-gold-icon);
+  --color-editorial-detail: var(--editorial-detail);
+  --color-quote-ink: var(--quote-ink);
+  --color-avatar-rose: var(--avatar-rose);
+  --color-avatar-olive: var(--avatar-olive);
+  --shadow-workspace: 0 24px 52px -23px color-mix(in srgb, var(--accent-primary) 46%, transparent), 0 5px 15px -6px color-mix(in srgb, var(--accent-primary) 24%, transparent);
+  --shadow-photo-card: 0 17px 30px -25px var(--accent-primary);
+}
+
+.wedding-theme-banner[data-theme] {
+  background-color: var(--theme-banner-bg);
+  color: var(--theme-banner-text);
+  font-family: var(--theme-display-font);
+}
+
+.wedding-theme-monogram {
+  font-style: var(--theme-monogram-style);
+  font-weight: var(--theme-monogram-weight);
+}
+
+.wedding-theme-ampersand {
+  color: var(--theme-banner-accent);
+}

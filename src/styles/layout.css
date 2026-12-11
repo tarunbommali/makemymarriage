@@ -1,0 +1,71 @@
+:root {
+  --layout-gutter: 1.25rem;
+  --layout-section-space: 3rem;
+  --layout-stack-gap: 2.5rem;
+  --layout-header-space: 0.75rem;
+  --layout-footer-space: 2rem;
+  --layout-footer-bar-space: 1rem;
+  --layout-anchor-offset: 1.5rem;
+  --layout-reading-width: 60rem;
+  --layout-narrow-width: 30rem;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --layout-gutter: 2rem;
+    --layout-section-space: 4rem;
+    --layout-stack-gap: 3rem;
+    --layout-footer-space: 2.75rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --layout-gutter: 4vw;
+    --layout-section-space: 4.5rem;
+  }
+}
+
+@utility page-shell {
+  inline-size: 100%;
+  margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+}
+
+@utility page-reading {
+  max-inline-size: calc(var(--layout-reading-width) + 2 * var(--layout-gutter));
+}
+
+@utility page-narrow {
+  max-inline-size: calc(var(--layout-narrow-width) + 2 * var(--layout-gutter));
+}
+
+@utility page-section {
+  padding-block: var(--layout-section-space);
+}
+
+@utility page-section-end {
+  padding-block-end: var(--layout-section-space);
+}
+
+@utility page-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--layout-stack-gap);
+}
+
+@utility page-header-space {
+  padding-block: var(--layout-header-space);
+}
+
+@utility page-footer-space {
+  padding-block: var(--layout-footer-space);
+}
+
+@utility page-footer-bar-space {
+  padding-block: var(--layout-footer-bar-space);
+}
+
+@utility page-anchor {
+  scroll-margin-block-start: var(--layout-anchor-offset);
+}
