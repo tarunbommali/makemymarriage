@@ -35,6 +35,7 @@ const schema = new Schema({
     isEnabled: { type: Boolean, default: false },
   },
   createdByUserId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  membershipRevision: Number,
   deletedAt: Date,
 }, { collection: "weddings", timestamps: true, versionKey: false });
 

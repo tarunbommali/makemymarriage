@@ -429,7 +429,7 @@ Admin and Manager can view all Wedding Members (`membershipId`, `user: { id, nam
 
 ## `DELETE /api/members/invitations/:invitationId`
 
-**Admin only.** Marks the invitation `REVOKED`.
+**Admin only.** Marks the invitation `REVOKED`. To replace a pending invitation, revoke it and send a new one.
 
 ---
 

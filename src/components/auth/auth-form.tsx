@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { forgotPasswordSchema, loginSchema, resetPasswordSchema, signupSchema } from "@/modules/auth/auth.schemas";
 import { accountButton, accountFocus, accountLink } from "./account-shell";
+import { inviteAuthPath, invitePath } from "@/modules/members/members.schemas";
 
 const forms = {
   signup: {
@@ -37,7 +38,7 @@ const forms = {
 const inputStyle = "mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-control-border bg-bg-surface px-3 py-2 text-base text-text-primary focus:border-primary focus:outline-2 focus:outline-offset-0 focus:outline-primary aria-invalid:border-error";
 const titleStyle = "font-serif text-3xl leading-tight font-semibold tracking-tight text-primary sm:text-4xl";
 
-export function AuthForm({ mode, token }: { mode: keyof typeof forms; token?: string }) {
+export function AuthForm({ mode, token, inviteToken }: { mode: keyof typeof forms; token?: string; inviteToken?: string }) {
   const router = useRouter();
   const form = forms[mode];
   const [isVisible, setIsVisible] = useState(false);
@@ -86,7 +87,7 @@ export function AuthForm({ mode, token }: { mode: keyof typeof forms; token?: st
       }
 
       if (isLogin || isSignup) {
-        router.replace("/welcome");
+        router.replace(inviteToken ? invitePath(inviteToken) : "/welcome");
         router.refresh();
       } else {
         setIsComplete(true);
@@ -158,8 +159,8 @@ export function AuthForm({ mode, token }: { mode: keyof typeof forms; token?: st
         <button type="submit" className={`w-full cursor-pointer ${accountButton}`} disabled={isPending}>{isPending ? "Please wait…" : form.action}</button>
       </form>
       <p className="mt-5 text-center text-sm leading-6 text-text-secondary">
-        {isReset ? <Link href="/forgot-password" className={accountLink}>Request a new reset link</Link> : isLogin ? <>New to Make My Marriage? <Link href="/signup" className={accountLink}>Sign up</Link></> : (
-          <>{isSignup && "Already have an account? "}<Link href="/login" className={accountLink}>{isSignup ? "Log in" : "Back to log in"}</Link></>
+        {isReset ? <Link href="/forgot-password" className={accountLink}>Request a new reset link</Link> : isLogin ? <>New to Make My Marriage? <Link href={inviteAuthPath("signup", inviteToken)} prefetch={false} className={accountLink}>Sign up</Link></> : (
+          <>{isSignup && "Already have an account? "}<Link href={inviteAuthPath("login", inviteToken)} prefetch={false} className={accountLink}>{isSignup ? "Log in" : "Back to log in"}</Link></>
         )}
       </p>
     </>
