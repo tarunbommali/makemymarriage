@@ -69,3 +69,7 @@
 @utility page-anchor {
   scroll-margin-block-start: var(--layout-anchor-offset);
 }
+
+html:has([data-drawer][open]) {
+  overflow: hidden;
+}

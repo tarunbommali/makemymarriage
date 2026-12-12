@@ -13,6 +13,12 @@ export function findWedding(weddingId: Types.ObjectId, session?: ClientSession) 
   return WeddingModel.findOne({ _id: weddingId, deletedAt: null }).session(session ?? null).lean();
 }
 
+export function lockActiveWedding(weddingId: Types.ObjectId, session: ClientSession) {
+  return WeddingModel.findOneAndUpdate(
+    { _id: weddingId, deletedAt: null }, { $inc: { membershipRevision: 1 } }, { session, timestamps: false },
+  ).select("brideName groomName weddingDate timeZone").lean();
+}
+
 export function updateWeddingDetails(
   weddingId: Types.ObjectId,
   input: Omit<UpdateWeddingInput, "expected">,

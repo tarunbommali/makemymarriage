@@ -594,6 +594,7 @@ Event {
 
   isPublic: Boolean,           // Default false; Phase 5 public website listing
   archivedAt: Date?,
+  revision: Number,           // Default 0; incremented on edits and archive
 
   createdAt: Date,
   updatedAt: Date

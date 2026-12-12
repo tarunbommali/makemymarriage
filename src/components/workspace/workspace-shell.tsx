@@ -1,6 +1,6 @@
 "use client";
 
-import { Ellipsis, Globe, Heart, Images, LayoutDashboard, ReceiptIndianRupee, Settings, Store, UserRound, UserRoundCog } from "lucide-react";
+import { CalendarDays, Ellipsis, Globe, Heart, Images, LayoutDashboard, ReceiptIndianRupee, Settings, Store, UserRound, UserRoundCog } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, type ReactNode } from "react";
@@ -8,6 +8,7 @@ import { accountLink } from "@/components/auth/account-shell";
 
 const navigation = [
   { label: "Dashboard", href: "/app/dashboard", icon: LayoutDashboard },
+  { label: "Events", href: "/app/events", icon: CalendarDays },
   { label: "Expenses", href: "/app/expenses", icon: ReceiptIndianRupee, more: true, comingSoon: true },
   { label: "Vendors", href: "/app/vendors", icon: Store, more: true, comingSoon: true },
   { label: "Wedding Website", href: "/app/website", icon: Globe, more: true, comingSoon: true },
@@ -23,7 +24,8 @@ export function WorkspaceShell({ isAdmin, children }: { isAdmin: boolean; childr
   const links = navigation.filter(({ adminOnly }) => isAdmin || !adminOnly);
   const moreLinks = links.filter(({ more }) => more)
     .sort((a, b) => Number(Boolean(a.comingSoon)) - Number(Boolean(b.comingSoon)));
-  const active = (href: string) => href === pathname;
+  const active = (href: string) => href === pathname ||
+    (href === "/app/events" && pathname.startsWith(`${href}/`));
   const current = navigation.find(({ href }) => active(href));
   const title = current?.label ?? "Wedding workspace";
 
