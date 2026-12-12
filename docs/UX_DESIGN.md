@@ -211,7 +211,7 @@ The landing page presents planned V1 features alongside a sample wedding workspa
 * **Purpose:** Manage all wedding functions.
 * **Roles:** Admin, Manager.
 * **UI Elements:** Chronological event cards (date badge, time, venue, dress code, invited guest count), `[+ Add Event]` button, "Show Archived" toggle.
-* **Create/Edit Drawer:** Preset chips (Roka, Haldi, Mehendi, Sangeet, Wedding, Reception, Custom), Name, Start/End DateTime, Venue, Address, Map URL, Dress Code, and **"Include 6 starter tasks for this event"** checkbox.
+* **Create/Edit Drawer:** Preset chips (Roka, Haldi, Mehendi, Sangeet, Wedding, Reception, Custom), Name, Start/End DateTime, Venue, Address, Map URL, and Dress Code. Starter-task controls arrive with task templates.
 * **Validation:** `endsAt > startsAt`. Archiving an event with invited guests triggers a confirmation dialog.
 
 ### SCR-05: Tasks (`/app/tasks`)

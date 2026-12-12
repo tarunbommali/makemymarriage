@@ -477,9 +477,11 @@ Authentication required. Atomically validates token, expiry, matching normalized
 
 Authentication required. Query params: `includeArchived=false`, `from`, `to`. Default ordering: `startsAt ASC`.
 
+`from` is inclusive and `to` is exclusive. Use ISO instants with explicit offsets or date-only values interpreted at the first valid instant of that day in the wedding timezone.
+
 ---
 
-# 30. Create Event (with Starter Task Templates)
+# 30. Create Event
 
 ## `POST /api/events`
 
@@ -497,12 +499,11 @@ Admin and Manager allowed. `name` and ISO `startsAt` (with explicit offset) are 
   "address": "Dehradun",
   "mapUrl": "https://maps.google.com/...",
   "description": "Morning Haldi ceremony",
-  "dressCode": "Yellow Traditional",
-  "includeStarterTasks": true
+  "dressCode": "Yellow Traditional"
 }
 ```
 
-When `includeStarterTasks: true` is passed for a preset Indian wedding `type`, the backend bulk-inserts 5–8 editable starter tasks linked to the new `eventId` and returns `201 Created` with the created event and `starterTasksCreated` count.
+Event creation returns `201 Created` with the created event and `starterTasksCreated: 0`. Omit `includeStarterTasks` or set it to `false` until starter task templates ship.
 
 ---
 
@@ -512,13 +513,15 @@ When `includeStarterTasks: true` is passed for a preset Indian wedding `type`, t
 
 Authentication required. Queries by `_id + currentWeddingId` (`404` if missing or cross-wedding).
 
+Returns an `ETag` containing the quoted event revision. Edit and archive clients can send it as `If-Match` to guard against stale updates.
+
 ---
 
 # 32. Update Event
 
 ## `PATCH /api/events/:eventId`
 
-Partial update. Archived events are read-only. Re-validates `startsAt < endsAt` after merging changes. Concurrent modifications return `409 CONFLICT`.
+Partial update. Send `endsAt: null` to clear the optional end time. Archived events are read-only. Re-validates `startsAt < endsAt` after merging changes. Concurrent modifications return `409 CONFLICT`.
 
 ---
 

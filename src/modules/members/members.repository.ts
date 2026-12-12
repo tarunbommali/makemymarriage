@@ -2,14 +2,14 @@ import "server-only";
 import type { ClientSession, Types } from "mongoose";
 import { UserModel } from "@/modules/auth/user.model";
 import { WeddingModel } from "@/modules/weddings/wedding.model";
-import { findWeddingMembership } from "@/modules/weddings/wedding.repository";
+import { findWeddingMembership, lockActiveWedding } from "@/modules/weddings/wedding.repository";
 import { connectToDatabase } from "@/server/db/connect";
 import { MemberInvitationModel } from "./models/member-invitation.model";
 import { WeddingMembershipModel } from "./models/wedding-membership.model";
 import type { MemberRole } from "./members.schemas";
 import type { WeddingMember } from "./members.types";
 
-export { findWeddingMembership };
+export { findWeddingMembership, lockActiveWedding };
 
 export async function prepareMemberTransaction() {
   const { connection } = await connectToDatabase();
@@ -20,12 +20,6 @@ export async function prepareMemberTransaction() {
 export function findActiveWedding(weddingId: Types.ObjectId) {
   return WeddingModel.findOne({ _id: weddingId, deletedAt: null })
     .select("groomName brideName weddingDate").lean();
-}
-
-export function lockActiveWedding(weddingId: Types.ObjectId, session: ClientSession) {
-  return WeddingModel.findOneAndUpdate(
-    { _id: weddingId, deletedAt: null }, { $inc: { membershipRevision: 1 } }, { session, timestamps: false },
-  ).select("brideName groomName weddingDate").lean();
 }
 
 export async function listMembers(weddingId: Types.ObjectId): Promise<WeddingMember[]> {
