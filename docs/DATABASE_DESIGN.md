@@ -652,6 +652,7 @@ Task {
   status: "TODO" | "IN_PROGRESS" | "COMPLETED",
 
   completedAt: Date?,
+  revision: Number,           // Default 0; incremented on edits
 
   createdAt: Date,
   updatedAt: Date

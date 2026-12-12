@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Ellipsis, Globe, Heart, Images, LayoutDashboard, ReceiptIndianRupee, Settings, Store, UserRound, UserRoundCog } from "lucide-react";
+import { CalendarDays, CheckSquare, Ellipsis, Globe, Heart, Images, LayoutDashboard, ReceiptIndianRupee, Settings, Store, UserRound, UserRoundCog } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import { accountLink } from "@/components/auth/account-shell";
 const navigation = [
   { label: "Dashboard", href: "/app/dashboard", icon: LayoutDashboard },
   { label: "Events", href: "/app/events", icon: CalendarDays },
+  { label: "Tasks", href: "/app/tasks", icon: CheckSquare },
   { label: "Expenses", href: "/app/expenses", icon: ReceiptIndianRupee, more: true, comingSoon: true },
   { label: "Vendors", href: "/app/vendors", icon: Store, more: true, comingSoon: true },
   { label: "Wedding Website", href: "/app/website", icon: Globe, more: true, comingSoon: true },

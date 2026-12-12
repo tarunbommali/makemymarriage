@@ -553,6 +553,8 @@ Returns task fields plus nullable `assignee` (`membershipId`, `name`, `role` —
 
 `title` required (trimmed, max 200 chars); `description` optional (max 2000); `priority` defaults to `MEDIUM`; `status` defaults to `TODO`. Validates that `assignedMembershipId` and `eventId` belong to `currentWeddingId` and are active. Sets `completedAt` automatically if created as `COMPLETED`.
 
+Send an ISO instant with an explicit offset or a date-only `dueDate`. Date-only values are stored at the first valid instant of that day in the wedding timezone. Pass `null` to clear an optional due date, event, or assignee.
+
 > **WhatsApp Task Delegation:** Organizers delegate tasks to non-app relatives/helpers via a client-side `https://wa.me/?text=...` link generated from task fields. No backend WhatsApp API endpoint is needed.
 
 ---
@@ -562,6 +564,8 @@ Returns task fields plus nullable `assignee` (`membershipId`, `name`, `role` —
 ## `GET /api/tasks/:taskId`
 
 Authentication required. Scoped to `currentWeddingId`.
+
+Returns an `ETag` with the quoted task revision. Edit and delete clients can send this value in `If-Match` to guard against stale changes.
 
 ---
 

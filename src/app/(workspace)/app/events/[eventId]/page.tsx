@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, ExternalLink, MapPin, Shirt } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckSquare, ExternalLink, MapPin, Shirt } from "lucide-react";
 import { accountLink } from "@/components/auth/account-shell";
 import { ArchiveEventButton } from "@/components/events/archive-event-button";
 import { EventEditor } from "@/components/events/event-editor";
@@ -68,6 +68,9 @@ export default async function EventPage({ params }: { params: Promise<{ eventId:
           <p className="mt-3 text-sm leading-7 wrap-anywhere whitespace-pre-wrap text-text-secondary">{event.description}</p>
         </section>
       )}
+      <Link href={`/app/tasks?eventId=${event.id}`} className={`flex min-h-11 items-center gap-2 rounded-xl border border-border bg-bg-surface px-5 py-3 text-sm ${accountLink}`}>
+        <CheckSquare size={19} aria-hidden="true" /> View tasks for this event
+      </Link>
     </div>
   );
 }
