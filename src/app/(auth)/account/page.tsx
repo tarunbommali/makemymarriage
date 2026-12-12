@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { accountButton } from "@/components/auth/account-shell";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { SessionRecheck } from "@/components/auth/session-recheck";
 import { getSession } from "@/server/auth/session";
 
 export const metadata = { title: "Your account · Make My Marriage" };
@@ -12,6 +13,7 @@ export default async function AccountPage() {
 
   return (
     <>
+      <SessionRecheck userId={session.user.id} />
       <h1 className="font-serif text-3xl leading-tight font-semibold tracking-tight break-words text-primary sm:text-4xl">
         Welcome, {session.user.name}
       </h1>

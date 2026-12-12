@@ -2,8 +2,9 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Mail, UserPlus, Users, X } from "lucide-react";
+import { Mail, UserPlus, Users } from "lucide-react";
 import { accountButton, accountFocus } from "@/components/auth/account-shell";
+import { Drawer, drawerActions, drawerSecondaryButton } from "@/components/ui/drawer";
 import type { MemberRole } from "@/modules/members/members.schemas";
 import type { PendingMemberInvite, WeddingMember } from "@/modules/members/members.types";
 
@@ -11,7 +12,7 @@ const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZ
 const field = "min-h-11 w-full rounded-xl border border-control-border bg-bg-surface px-3 text-text-primary focus:outline-2 focus:outline-primary disabled:bg-bg-muted";
 const rowButton = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-primary hover:bg-bg-selected disabled:cursor-not-allowed disabled:opacity-50 ${accountFocus}`;
 
-type Change = { path: string; method: string; message: string; body?: object; inviteForm?: boolean };
+type Change = { path: string; method: string; message: string; body?: object; drawer?: HTMLDialogElement | null };
 
 export function MembersPanel({ members, invites, viewerId }: {
   members: WeddingMember[];
@@ -19,21 +20,23 @@ export function MembersPanel({ members, invites, viewerId }: {
   viewerId: string;
 }) {
   const router = useRouter();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const inviteDialog = useRef<HTMLDialogElement>(null);
+  const removeDialog = useRef<HTMLDialogElement>(null);
   const inviteForm = useRef<HTMLFormElement>(null);
   const notice = useRef<HTMLParagraphElement>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [inviteError, setInviteError] = useState("");
+  const [drawerError, setDrawerError] = useState("");
+  const [removeTarget, setRemoveTarget] = useState<{ name: string; path: string } | null>(null);
   const adminCount = members.filter(({ role }) => role === "ADMIN").length;
 
-  async function change({ path, method, body, message, inviteForm: isInviteForm }: Change) {
+  async function change({ path, method, body, message, drawer }: Change) {
     if (busy) return;
     setBusy(true);
     setStatus("");
     setError("");
-    setInviteError("");
+    setDrawerError("");
 
     try {
       const response = await fetch(path, {
@@ -45,15 +48,13 @@ export function MembersPanel({ members, invites, viewerId }: {
         throw new Error(result?.error?.message ?? "The change could not be saved. Please try again.");
       }
 
-      if (isInviteForm) {
-        inviteForm.current?.reset();
-        dialog.current?.close();
-      }
+      if (drawer === inviteDialog.current) inviteForm.current?.reset();
+      drawer?.close();
       setStatus(message);
       router.refresh();
     } catch (issue) {
       const message = issue instanceof Error ? issue.message : "Please try again.";
-      if (isInviteForm) setInviteError(message);
+      if (drawer) setDrawerError(message);
       else {
         setError(message);
         notice.current?.focus();
@@ -69,7 +70,7 @@ export function MembersPanel({ members, invites, viewerId }: {
     const values = new FormData(event.currentTarget);
     void change({
       path: "/api/members/invitations", method: "POST", body: Object.fromEntries(values),
-      message: "Invitation sent.", inviteForm: true,
+      message: "Invitation sent.", drawer: inviteDialog.current,
     });
   }
 
@@ -81,8 +82,8 @@ export function MembersPanel({ members, invites, viewerId }: {
           <p className="mt-2 text-sm leading-6 text-text-secondary">Invite family to help plan and manage who can change access.</p>
         </div>
         <button type="button" className={`cursor-pointer ${accountButton}`} onClick={() => {
-          setInviteError("");
-          dialog.current?.showModal();
+          setDrawerError("");
+          inviteDialog.current?.showModal();
         }}>
           <UserPlus size={17} aria-hidden="true" /> Invite member
         </button>
@@ -125,9 +126,9 @@ export function MembersPanel({ members, invites, viewerId }: {
                 <button type="button" disabled={busy || lastAdmin} className={`${rowButton} justify-self-start`}
                   aria-label={`Remove ${user.name}`} title={lastAdmin ? "Keep at least one Admin" : undefined}
                   onClick={() => {
-                    if (window.confirm(`Remove ${user.name} from this wedding?`)) {
-                      void change({ path: endpoint, method: "DELETE", message: "Member removed." });
-                    }
+                    setDrawerError("");
+                    setRemoveTarget({ name: user.name, path: endpoint });
+                    removeDialog.current?.showModal();
                   }}>
                   Remove
                 </button>
@@ -164,13 +165,9 @@ export function MembersPanel({ members, invites, viewerId }: {
         )}
       </section>
 
-      <dialog ref={dialog} aria-labelledby="invite-title" className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-border bg-bg-surface p-5 text-text-primary shadow-xl backdrop:bg-text-primary/45 sm:p-7">
-        <div className="flex items-center justify-between gap-4">
-          <h2 id="invite-title" className="font-serif text-2xl font-semibold text-primary">Invite a member</h2>
-          <button type="button" aria-label="Close invitation form" className={rowButton} onClick={() => dialog.current?.close()}><X size={19} /></button>
-        </div>
-        <form ref={inviteForm} method="dialog" onSubmit={sendInvite} className="mt-4 grid gap-4">
-          {inviteError && <p role="alert" className="rounded-xl bg-bg-muted p-3 text-sm text-primary">{inviteError}</p>}
+      <Drawer dialogRef={inviteDialog} title="Invite a member" busy={busy}>
+        <form ref={inviteForm} method="dialog" onSubmit={sendInvite} className="grid gap-4" aria-busy={busy}>
+          {drawerError && <p role="alert" className="rounded-xl bg-bg-muted p-3 text-sm text-primary">{drawerError}</p>}
           <label className="grid gap-1.5 text-sm font-semibold">
             Email address
             <input name="email" type="email" autoComplete="email" maxLength={254} required className={field} />
@@ -183,9 +180,26 @@ export function MembersPanel({ members, invites, viewerId }: {
             </select>
           </label>
           <p id="role-description" className="text-xs leading-5 text-text-secondary">Managers can help plan. Admins can also invite people and manage access.</p>
-          <button type="submit" disabled={busy} className={accountButton}>{busy ? "Sending invitation…" : "Send invitation"}</button>
+          <div className={drawerActions}>
+            <button type="submit" disabled={busy} className={accountButton}>{busy ? "Sending invitation…" : "Send invitation"}</button>
+            <button type="button" disabled={busy} className={drawerSecondaryButton} onClick={() => inviteDialog.current?.close()}>Cancel</button>
+          </div>
         </form>
-      </dialog>
+      </Drawer>
+      <Drawer dialogRef={removeDialog} title="Remove this member?" busy={busy}>
+        <div className="grid gap-4">
+          <p className="text-sm leading-6 wrap-anywhere text-text-secondary">{removeTarget?.name} will lose access to this wedding workspace.</p>
+          {drawerError && <p role="alert" className="text-sm text-primary">{drawerError}</p>}
+          <div className={drawerActions}>
+            <button type="button" disabled={busy || !removeTarget} className={accountButton} onClick={() => {
+              if (removeTarget) {
+                void change({ path: removeTarget.path, method: "DELETE", message: "Member removed.", drawer: removeDialog.current });
+              }
+            }}>{busy ? "Removing…" : "Remove member"}</button>
+            <button type="button" disabled={busy} className={drawerSecondaryButton} onClick={() => removeDialog.current?.close()} autoFocus>Cancel</button>
+          </div>
+        </div>
+      </Drawer>
     </div>
   );
 }

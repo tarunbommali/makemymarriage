@@ -153,7 +153,7 @@ Click "Confirm RSVP" → POST /api/public/invitations/:token/rsvp
 * Breadcrumbs appear on Level 2+ pages (e.g., `Vendors / Pixel Photography`).
 
 ## 4.4 Interaction Patterns
-* **Slide-Over Drawers** for creating/editing Events, Tasks, Guests, Expenses, and Vendors (keeps context visible behind the form).
+* **Right-side drawers** keep the current page visible behind forms, confirmations, and previews on desktop. The drawer fills the screen on mobile.
 * **Inline Quick Actions** on list rows (e.g., checkbox to complete a task, one-tap WhatsApp icon on guest/task rows).
 * **Optimistic Feedback** with rollback on failure for task status toggles.
 
@@ -165,7 +165,7 @@ Click "Confirm RSVP" → POST /api/public/invitations/:token/rsvp
 ## 4.6 Error Handling
 * **Field Errors:** Inline red text + red border directly beneath the invalid input.
 * **API / Network Errors:** Non-intrusive toast notification with a **Retry** action where applicable.
-* **Destructive Warnings:** Explicit confirmation modal before archiving an event with invited guests or deleting a photo/guest.
+* **Destructive Warnings:** Ask for explicit confirmation before archiving an event with invited guests or deleting a photo or guest. Use the shared drawer when the confirmation opens as an overlay.
 
 ## 4.7 Empty, Loading and Success States
 * **Empty States:** Warm illustration + 1-line explanation + clear primary CTA (e.g., *"No events yet. Add your Haldi, Mehendi, or Wedding to get started."* → `[+ Add Event]`).
@@ -198,6 +198,7 @@ The landing page presents planned V1 features alongside a sample wedding workspa
 * **UI Elements:** Bride Name, Groom Name, Wedding Date picker (`YYYY-MM-DD`), City, Timezone (default `Asia/Kolkata`), optional Title & Description, `[Create Wedding Workspace]` CTA.
 * **Validation:** Bride name, groom name, date, and city required.
 * **Navigation Outcomes:** Atomically creates wedding + Admin membership → redirects to `/app/dashboard`.
+* **Session expired:** Keep the setup form mounted and preserve the draft in the open tab. Ask the user to log back in with the same account in a new tab, then recheck when they return. Enable saving once that account is active again. Refreshing or closing the setup tab discards the draft.
 
 ### SCR-03: Wedding Dashboard (`/app/dashboard`)
 * **Purpose:** At-a-glance wedding command center.
@@ -260,7 +261,7 @@ The landing page presents planned V1 features alongside a sample wedding workspa
 ### SCR-12: Settings & Wedding Members (`/app/settings`, `/app/settings/members`)
 * **Purpose:** Workspace configuration and member role administration.
 * **Roles:** Admin & Manager (Wedding Details, Gallery/Website/Livestream toggles); **Admin Only** (Wedding Members tab).
-* **Members UI:** Member list with role dropdown (`ADMIN` / `MANAGER`), Remove button (disabled with tooltip on the final remaining Admin), `[+ Invite Member]` modal (Email + Role), Pending Invitations table with `Revoke` action.
+* **Members UI:** Member list with role dropdown (`ADMIN` / `MANAGER`), Remove button (disabled with tooltip on the final remaining Admin), `[+ Invite Member]` drawer (Email + Role), Pending Invitations table with `Revoke` action.
 
 ### SCR-13: Public Digital Invitation & Per-Event RSVP (`/invite/:token`)
 * **Purpose:** Zero-login mobile invitation and per-event RSVP submission.
@@ -352,7 +353,7 @@ Expose colors, typography, spacing, and radii through Tailwind CSS v4 `@theme` t
 * **Cards:** KPI Summary Card, Event Card, Vendor Financial Card, Theme Preview Card.
 * **Tables:** Responsive data tables with sticky headers, zebra-free clean row dividers, and mobile card-stack fallback.
 * **Navigation Components:** Desktop Sidebar, Mobile Bottom Bar, Slide-out Drawer, Breadcrumbs.
-* **Modals & Drawers:** Slide-over Right Drawer (`480px` desktop, full-screen mobile) for forms; Centered Confirmation Dialog (`400px`) for destructive actions.
+* **Drawers:** Use the shared full-height right drawer with a maximum width of `36rem` and a full-width mobile layout. Keep the header visible, let the body scroll, and use consistent close, primary action, and cancel controls.
 * **Toasts:** Top-right (desktop) / Bottom-center above nav (mobile) for `Success`, `Error`, and `Info` feedback.
 * **Tabs & Accordions:** Underline tabs for Tasks (`All`, `My Tasks`, `Completed`) and Settings; Accordions for mobile event itineraries.
 * **Reusable Domain Components:** `INRFormatter`, `WhatsAppShareButton`, `RSVPStatusBadge`, `WeddingCountdownBanner`, `PhotoUploadProgressBar`.

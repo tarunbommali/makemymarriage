@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowRight, Minus, Plus, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowRight, Minus, Plus } from "lucide-react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { Drawer } from "@/components/ui/drawer";
 import { showcaseCouple, themeShowcase, type weddingThemes } from "@/config/themes";
 
 function PreviewDialog({ label, accessibleLabel, title, className, children }: {
@@ -12,18 +13,13 @@ function PreviewDialog({ label, accessibleLabel, title, className, children }: {
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
 
   return (
     <>
       <button type="button" aria-label={accessibleLabel} className={className} onClick={() => dialog.current?.showModal()}>{label}</button>
-      <dialog ref={dialog} aria-labelledby={titleId} className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl overflow-auto rounded-3xl border border-border bg-bg-canvas p-5 text-text-primary shadow-2xl backdrop:bg-text-primary/65 sm:p-7">
-        <div className="mb-5 flex items-center justify-between gap-4">
-          <h2 id={titleId} className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h2>
-          <button type="button" aria-label="Close preview" className="grid size-11 shrink-0 place-items-center rounded-full border border-border text-primary hover:bg-bg-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={() => dialog.current?.close()}><X size={19} aria-hidden="true" /></button>
-        </div>
+      <Drawer dialogRef={dialog} title={title}>
         {children}
-      </dialog>
+      </Drawer>
     </>
   );
 }
@@ -55,32 +51,84 @@ export function DemoCountdown({ weddingDate }: { weddingDate: string }) {
   return <span className="shrink-0 rounded-full bg-bg-selected px-3 py-1.5 text-xs font-semibold text-primary tabular-nums">{label}</span>;
 }
 
+const previewEvents = [
+  { id: "mehendi", label: "Mehendi", date: "18 Feb" },
+  { id: "sangeet", label: "Sangeet", date: "19 Feb" },
+  { id: "wedding", label: "Wedding & pheras", date: "20 Feb" },
+] as const;
+
+type PreviewEventId = (typeof previewEvents)[number]["id"];
+
 export function RsvpPreview() {
-  const [attending, setAttending] = useState(true);
-  const [guests, setGuests] = useState(2);
+  const [selectedEvent, setSelectedEvent] = useState<PreviewEventId>("wedding");
+  const [responses, setResponses] = useState<Record<PreviewEventId, { attending: boolean; guests: number }>>({
+    mehendi: { attending: true, guests: 2 },
+    sangeet: { attending: true, guests: 2 },
+    wedding: { attending: true, guests: 2 },
+  });
+  const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
   const groupName = useId();
+  const noteId = useId();
+  const tabsId = useId();
+  const tabs = useRef<Partial<Record<PreviewEventId, HTMLButtonElement | null>>>({});
   const maximum = 4;
+  const activeEvent = previewEvents.find((event) => event.id === selectedEvent) ?? previewEvents[2];
+  const { attending, guests } = responses[selectedEvent];
   const displayedGuests = attending ? guests : 0;
-  const counterButton = "grid size-11 place-items-center rounded-full border border-border text-primary hover:bg-bg-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-35";
+  const counterButton = "grid size-10 place-items-center rounded-full border border-border text-primary hover:bg-bg-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-35";
+
+  function selectEvent(id: PreviewEventId) {
+    setSelectedEvent(id);
+    setMessage("");
+  }
+
+  function navigateTabs(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const count = previewEvents.length;
+    let nextIndex: number;
+    switch (event.key) {
+      case "ArrowLeft": nextIndex = (index - 1 + count) % count; break;
+      case "ArrowRight": nextIndex = (index + 1) % count; break;
+      case "Home": nextIndex = 0; break;
+      case "End": nextIndex = count - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    const { id } = previewEvents[nextIndex];
+    selectEvent(id);
+    tabs.current[id]?.focus();
+  }
 
   function selectAttendance(value: boolean) {
-    setAttending(value);
+    setResponses((current) => ({
+      ...current,
+      [selectedEvent]: { ...current[selectedEvent], attending: value },
+    }));
     setMessage("");
   }
 
   function changeGuests(change: number) {
-    setGuests((current) => Math.min(maximum, Math.max(1, current + change)));
+    setResponses((current) => ({
+      ...current,
+      [selectedEvent]: {
+        ...current[selectedEvent],
+        guests: Math.min(maximum, Math.max(1, current[selectedEvent].guests + change)),
+      },
+    }));
     setMessage("");
   }
 
-  return (
+  const form = (
     <form onSubmit={(event) => {
       event.preventDefault();
-      setMessage(attending ? `Preview saved for ${guests} ${guests === 1 ? "guest" : "guests"}.` : "Preview saved as unable to attend.");
+      setMessage(
+        attending
+          ? `Preview saved for ${activeEvent.label} (${guests} ${guests === 1 ? "guest" : "guests"}).`
+          : `Preview saved as unable to attend ${activeEvent.label}.`,
+      );
     }} className="space-y-4">
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Wedding &amp; pheras</legend>
+        <legend className="mb-2 text-sm font-semibold">{activeEvent.label} <span className="ml-1 text-xs font-normal text-text-secondary">· {activeEvent.date}</span></legend>
         <div className="grid grid-cols-2 gap-2">
           {[{ label: "Attending", value: true }, { label: "Unable", value: false }].map(({ label, value }) => (
             <label key={label} className="cursor-pointer">
@@ -98,9 +146,59 @@ export function RsvpPreview() {
           <button type="button" aria-label="Add one guest" disabled={!attending || guests >= maximum} onClick={() => changeGuests(1)} className={counterButton}><Plus size={16} aria-hidden="true" /></button>
         </div>
       </div>
+      <div>
+        <label htmlFor={noteId} className="mb-1.5 block text-xs font-medium text-text-secondary">Dietary notes or message (optional)</label>
+        <input
+          id={noteId}
+          type="text"
+          value={note}
+          onChange={(event) => {
+            setNote(event.target.value);
+            setMessage("");
+          }}
+          placeholder="e.g. Vegetarian, arriving Friday evening"
+          className="min-h-10 w-full rounded-xl border border-border bg-bg-canvas px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        />
+      </div>
       <button type="submit" className="min-h-11 w-full rounded-full bg-primary px-3 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Save preview RSVP</button>
       <p role="status" className="min-h-5 text-xs leading-5 text-text-secondary">{message || "Interactive preview — try what your guests will see."}</p>
     </form>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div role="tablist" aria-label="Select ceremony" className="grid grid-cols-3 gap-1.5 rounded-xl bg-bg-muted p-1">
+        {previewEvents.map(({ id, label }, index) => {
+          const isSelected = selectedEvent === id;
+          return (
+            <button
+              key={id}
+              ref={(button) => { tabs.current[id] = button; }}
+              id={`${tabsId}-tab-${id}`}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              aria-controls={`${tabsId}-panel-${id}`}
+              tabIndex={isSelected ? 0 : -1}
+              onClick={() => selectEvent(id)}
+              onKeyDown={(event) => navigateTabs(event, index)}
+              className={`min-h-9 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                isSelected
+                  ? "bg-bg-surface text-primary shadow-xs"
+                  : "text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              {id === "wedding" ? "Wedding" : label}
+            </button>
+          );
+        })}
+      </div>
+      {previewEvents.map(({ id }) => (
+        <div key={id} id={`${tabsId}-panel-${id}`} role="tabpanel" aria-labelledby={`${tabsId}-tab-${id}`} hidden={selectedEvent !== id}>
+          {selectedEvent === id && form}
+        </div>
+      ))}
+    </div>
   );
 }
 

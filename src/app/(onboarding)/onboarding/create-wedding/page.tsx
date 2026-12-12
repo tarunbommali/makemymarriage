@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Heart } from "lucide-react";
 import { accountLink } from "@/components/auth/account-shell";
+import { SessionRecheck } from "@/components/auth/session-recheck";
 import { WeddingDetailsForm } from "@/components/workspace/wedding-details-form";
 import { getWeddingAccess } from "@/modules/weddings/wedding.service";
 import { getSession } from "@/server/auth/session";
@@ -38,13 +39,16 @@ export default async function CreateWeddingPage() {
             {membership ? "Wedding workspace unavailable" : "Create your wedding workspace"}
           </h1>
           {membership ? (
-            <p className="mt-3 text-sm leading-6 text-text-secondary">
-              Your account already has a wedding membership. <Link href="/account" className={accountLink}>Back to account</Link>
-            </p>
+            <>
+              <SessionRecheck userId={session.user.id} />
+              <p className="mt-3 text-sm leading-6 text-text-secondary">
+                Your account already has a wedding membership. <Link href="/account" className={accountLink}>Back to account</Link>
+              </p>
+            </>
           ) : (
             <>
               <p className="mt-3 text-sm leading-6 text-text-secondary">Tell us who’s getting married, when, and where.</p>
-              <WeddingDetailsForm />
+              <WeddingDetailsForm draftOwnerId={session.user.id} />
             </>
           )}
         </div>

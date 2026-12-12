@@ -316,6 +316,8 @@ Authentication required. Only users without an existing `WeddingMembership` may 
 
 ### Request
 
+Wedding setup sends `X-Expected-User-Id` with the authenticated account ID present when the form opened. The optional header acts as a precondition. The server derives the creator from the current session.
+
 ```json
 {
   "brideName": "Princi",
@@ -342,7 +344,7 @@ Requires the couple's names, date, and `location.city`. Defaults the timezone to
 
 ### Errors
 
-`ALREADY_HAS_WEDDING`, `VALIDATION_ERROR`.
+`ALREADY_HAS_WEDDING`, `VALIDATION_ERROR`, `ACCOUNT_CHANGED` (409 when the expected user ID differs from the current session).
 
 ---
 
@@ -591,6 +593,8 @@ Hard deletion. Scoped to `currentWeddingId`.
 
 Paginated (`page` default 1, `limit` default 20, max 100). Ordered by `name ASC, _id ASC`.
 
+The Guest Management increment provides tenant-scoped CRUD and `search`. Ceremony assignments, invitation and RSVP filters, and sharing metadata arrive with Guest Invitations & RSVP. Standard CRUD responses expose a record revision and keep the invitation token and contact lookup fields private. Detail responses return the quoted revision as `ETag` for optional `If-Match` on update and delete.
+
 ### Query Parameters
 
 `search` (case-insensitive literal match on name, email, phone; regex metacharacters escaped), `rsvpStatus`, `eventId`, `invitationSent=true|false`.
@@ -622,6 +626,10 @@ Validates `maxGuests` (1–10000) and active `invitedEventIds`, initializes `eve
 
 # 41. Bulk CSV/Excel Guest Import & Catering Export
 
+## `POST /api/guests/import-contacts`
+
+Admins and Managers can submit `{ "contacts": [{ "name": "Kavya Patel", "phone": "+919988776655" }] }` with 1–2,000 reviewed contacts. The browser reads Google Contacts CSV files and submits only the reviewed names and phone numbers. Each imported record starts with a guest allowance of one. The service skips numbers that already exist in the wedding or repeat within the batch, comparing digits after removing formatting. It returns `{ "data": { "imported": 1, "skippedDuplicates": 0 } }`.
+
 ## `POST /api/guests/import`
 
 Accepts a `.csv` or `.xlsx` upload (`multipart/form-data`). Validates every row with Zod, normalizes phone/email, detects duplicates against existing guests and within the file, and inserts valid rows via `insertMany`.
@@ -650,11 +658,11 @@ Streams a `text/csv` download listing each guest, `maxGuests`, overall RSVP stat
 
 ## `GET /api/guests/:guestId`
 
-Returns full guest details including `invitedEvents`, `eventRsvps[]`, and email delivery timestamps.
+The sharing increment adds `invitedEventIds` to private guest details. Per-event RSVP and email delivery metadata arrive in their respective increments.
 
 ## `PATCH /api/guests/:guestId`
 
-Partial update of `name`, `email`, `phone`, `maxGuests`, `invitedEventIds`, `notes`. Rejects reducing `maxGuests` below any existing `eventRsvps[].attendingCount`. Preserves existing RSVPs and `invitationToken`.
+Partial update of `name`, `email`, `phone`, `maxGuests`, `invitedEventIds`, `notes`. Up to 100 distinct active ceremonies in the current wedding may be assigned. New assignments start at `PENDING`. Keeps responses for retained ceremonies and preserves the `invitationToken`. Rejects reducing `maxGuests` below any existing `eventRsvps[].attendingCount`.
 
 ## `PATCH /api/guests/:guestId/rsvp` *(Organizer Manual Override)*
 
@@ -692,7 +700,7 @@ Admin/Manager only. Uses `NEXT_PUBLIC_APP_URL` (never the request `Host` header)
 }
 ```
 
-Powers **Copy Link**, **Share Invite on WhatsApp**, and **Send Reminder on WhatsApp** (`wa.me`).
+Powers **Copy Link** and **Share on WhatsApp** (`wa.me`). A number stored with an international `+` prefix preselects the chat. Otherwise the organizer can choose a recipient in WhatsApp.
 
 ---
 
@@ -779,7 +787,7 @@ Excludes other guests, internal notes, contacts, expenses, vendors, and members.
 
 ## `POST /api/public/invitations/:token/rsvp`
 
-No authentication. Rate-limited via MongoDB HMAC counters (20/invitation/15min; 300/min globally). Token resolution and capacity validation execute before quota consumption.
+No account required. Browser mutations use the configured app origin. Rate-limited via MongoDB HMAC counters (20/invitation/15min; 300/min globally). Token resolution and capacity validation execute before quota consumption.
 
 ### Request
 
@@ -794,9 +802,10 @@ No authentication. Rate-limited via MongoDB HMAC counters (20/invitation/15min; 
 
 ### Validation & Concurrency
 
-- Every `eventId` must belong to `guest.invitedEventIds`.
+- Every `eventId` must identify a distinct active ceremony assigned to the household. The request may update a subset of ceremonies.
 - `ATTENDING`: $1 \le \text{attendingCount} \le \text{maxGuests}$; `NOT_ATTENDING`: `0`.
-- Atomic `__v` and capacity check; returns `409 CONFLICT` on concurrent edit or `400 PARTY_SIZE_CHANGED` if organizer reduced `maxGuests`.
+- The invitation response includes `guest.revision`. Send it as a quoted `If-Match` value to detect changes since the guest loaded the invitation. The atomic write also checks the current capacity. It returns `409 CONFLICT` on a concurrent edit or `400 PARTY_SIZE_CHANGED` when a headcount exceeds the current allowance.
+- Returns `{ "data": { "revision": 1, "eventRsvps": [...] } }` with the saved responses for the submitted ceremonies.
 
 ---
 

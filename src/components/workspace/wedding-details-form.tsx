@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Save } from "lucide-react";
 import { createWeddingSchema, updateWeddingSchema } from "@/modules/weddings/wedding.schemas";
-import { accountButton } from "@/components/auth/account-shell";
+import { accountButton, accountLink } from "@/components/auth/account-shell";
+import { useSessionRecheck } from "@/components/auth/session-recheck";
 
 const control = "mt-1.5 block min-h-11 w-full rounded-xl border border-control-border bg-bg-surface px-3 py-2 text-base text-text-primary focus:outline-2 focus:outline-primary aria-invalid:border-error";
 
@@ -47,7 +48,7 @@ const fieldLabels: Record<keyof FormValues, string> = {
   "location.city": "Wedding city", "location.state": "State or region",
 };
 
-export function WeddingDetailsForm({ initial }: { initial?: FormValues }) {
+export function WeddingDetailsForm({ initial, draftOwnerId }: { initial?: FormValues; draftOwnerId: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [navigating, startNavigation] = useTransition();
@@ -59,6 +60,17 @@ export function WeddingDetailsForm({ initial }: { initial?: FormValues }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [baseline, setBaseline] = useState(initial);
   const [conflicts, setConflicts] = useState<Partial<FormValues> | null>(null);
+  const [sessionIssue, setSessionIssue] = useState<"expired" | "changed" | null>(null);
+  const sessionNotice = useRef<HTMLDivElement>(null);
+  const onSession = useCallback((activeUserId: string | null) => {
+    setSessionIssue(activeUserId === null ? "expired" : activeUserId === draftOwnerId ? null : "changed");
+  }, [draftOwnerId]);
+  const recheckSession = useSessionRecheck(onSession, !initial || sessionIssue !== null);
+
+  useEffect(() => {
+    if (sessionIssue) sessionNotice.current?.focus();
+  }, [sessionIssue]);
+
   useEffect(() => {
     const target = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-conflict]');
     if (target) {
@@ -104,7 +116,7 @@ export function WeddingDetailsForm({ initial }: { initial?: FormValues }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || conflicts) return;
+    if (busy || conflicts || sessionIssue) return;
 
     const form = new FormData(event.currentTarget);
     const value = (key: keyof FormValues) => String(form.get(key) ?? "").trim();
@@ -147,7 +159,10 @@ export function WeddingDetailsForm({ initial }: { initial?: FormValues }) {
     try {
       const response = await fetch("/api/wedding", {
         method: initial ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Expected-User-Id": draftOwnerId,
+        },
         body: JSON.stringify(parsed.data),
       });
       const body = await response.json().catch(() => null);
@@ -163,7 +178,12 @@ export function WeddingDetailsForm({ initial }: { initial?: FormValues }) {
         return;
       }
       if (response.status === 401) {
-        router.replace("/login");
+        if (!initial) setSessionIssue("expired");
+        else router.replace("/login");
+        return;
+      }
+      if (response.status === 409 && body?.error?.code === "ACCOUNT_CHANGED") {
+        setSessionIssue("changed");
         return;
       }
       if (response.status === 409 && body?.error?.code === "CONFLICT") {
@@ -182,6 +202,22 @@ export function WeddingDetailsForm({ initial }: { initial?: FormValues }) {
 
   return (
     <form ref={formRef} action="/api/wedding" method="post" noValidate onSubmit={submit} aria-busy={busy} className="mt-7 space-y-6">
+      {sessionIssue && (
+        <div ref={sessionNotice} tabIndex={-1} role="alert" className="rounded-xl border border-border bg-bg-muted p-4 text-sm leading-6">
+          <p className="font-semibold text-primary">{sessionIssue === "expired" ? "Your session ended" : "A different account is signed in"}</p>
+          <p className="mt-1 text-text-secondary">
+            {sessionIssue === "expired"
+              ? "Your draft is still in this tab. Log in with the same account in a new tab, then come back here to finish."
+              : "Your draft belongs to the original account. Open your account in a new tab, log out there, then log back in with the original account and return here."}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+            <a href={sessionIssue === "expired" ? "/login" : "/account"} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center ${accountLink}`}>
+              {sessionIssue === "expired" ? "Log in (opens in a new tab)" : "Open account (opens in a new tab)"}
+            </a>
+            <button type="button" onClick={() => void recheckSession()} className={`min-h-11 ${accountLink}`}>Check session</button>
+          </div>
+        </div>
+      )}
       {error && <p role="alert" className="rounded-xl border border-border bg-bg-muted p-3 text-sm text-primary">{error}</p>}
       {conflicts && <section data-conflict tabIndex={-1} aria-label="Review conflicting changes" className="space-y-3 rounded-xl border border-border p-4">
         <h3 className="font-semibold">Review the latest saved values</h3>
@@ -225,7 +261,7 @@ export function WeddingDetailsForm({ initial }: { initial?: FormValues }) {
             aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "description-error" : undefined} />
         </Field>
       </fieldset>
-      <button type="submit" disabled={busy || Boolean(conflicts)} className={`w-full cursor-pointer sm:w-auto ${accountButton}`}>
+      <button type="submit" disabled={busy || Boolean(conflicts) || Boolean(sessionIssue)} className={`w-full cursor-pointer sm:w-auto ${accountButton}`}>
         {initial ? (savingSettings ? "Saving settings…" : "Save settings") : (pending ? "Creating your workspace…" : "Create Wedding Workspace")}
         {initial ? <Save size={16} aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}
       </button>

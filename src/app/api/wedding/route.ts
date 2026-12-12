@@ -6,10 +6,24 @@ import { AppError } from "@/server/http/errors";
 import { browserMutation, parseJsonBody, privateResponse } from "@/server/http/private";
 import { dataResponse, errorResponse } from "@/server/http/responses";
 
+const expectedUserIdSchema = z.string().regex(/^[a-f0-9]{24}$/);
+
+function requireExpectedUser(request: Request, userId: string) {
+  const expectedUserId = request.headers.get("X-Expected-User-Id");
+  if (expectedUserId === null) return;
+  if (!expectedUserIdSchema.safeParse(expectedUserId).success) {
+    throw new AppError("VALIDATION_ERROR", 400, "The expected account ID is invalid.");
+  }
+  if (expectedUserId !== userId) {
+    throw new AppError("ACCOUNT_CHANGED", 409, "The signed-in account changed.");
+  }
+}
+
 export async function POST(request: Request) {
   return browserMutation(request, async () => {
     const { userId } = await requireSession();
     requireEmptyQuery(request);
+    requireExpectedUser(request, userId.toString());
     const input = await parseJsonBody(request, createWeddingSchema);
     const wedding = await createWedding(input, userId);
     return dataResponse(wedding, { ...privateResponse, status: 201 });
@@ -28,6 +42,7 @@ export async function PATCH(request: Request) {
   return browserMutation(request, async () => {
     const { userId } = await requireSession();
     requireEmptyQuery(request);
+    requireExpectedUser(request, userId.toString());
     const input = await parseJsonBody(request, updateWeddingSchema);
     return dataResponse(await updateWedding(input, userId), privateResponse);
   });

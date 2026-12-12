@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import qrcode from "qrcode-generator";
 import {
   ArrowDown, ArrowUp, CalendarCheck, CalendarDays, Check, ChevronDown, Circle,
-  Download, Heart, Images, IndianRupee, LockKeyhole, MapPin,
+  Download, Heart, Images, IndianRupee, MapPin,
   Play, Store, Users,
 } from "lucide-react";
 import { DemoCountdown, RsvpPreview, ThemeCard } from "@/components/home/landing-interactions";
@@ -10,7 +11,6 @@ import { showcaseCouple, themeShowcase, weddingThemes } from "@/config/themes";
 import { getSession } from "@/server/auth/session";
 import sangeetPhoto from "../../public/images/sangeet-preview.webp";
 import weddingPhoto from "../../public/images/wedding-preview.webp";
-import venueQrCard from "../../public/downloads/venue-qr-card.png";
 
 const navigation = [
   { label: "Features", href: "#features" },
@@ -24,7 +24,6 @@ const legalNavigation = [
   { label: "Contact Support", href: "/support" },
 ];
 
-const venueQrDownload = "/downloads/venue-qr-card.png";
 
 const metrics = [
   { label: "Events", value: "5", context: "Roka to reception" },
@@ -41,9 +40,31 @@ const ceremonies = [
   { name: "Roka", date: "2027-01-16", venue: "The family home", guests: 46 },
   { name: "Mehendi", date: "2027-02-18", venue: "The Courtyard", guests: 95, dress: "Marigold & garden colours" },
   { name: "Sangeet", date: "2027-02-19", venue: "The Lake Terrace", guests: 180, dress: "Festive Indian wear" },
-  { name: "Wedding", date: weddingDate, venue: "The Palace Lawn", guests: 240, dress: "Traditional Indian wear" },
-  { name: "Reception", date: weddingDate, venue: "The Grand Ballroom", guests: 287 },
+  { name: "Wedding", date: weddingDate, time: "10 AM", venue: "The Palace Lawn", guests: 240, dress: "Traditional Indian wear" },
+  { name: "Reception", date: weddingDate, time: "7 PM", venue: "The Grand Ballroom", guests: 287 },
 ];
+
+function venueQrImages(origin: string) {
+  const qr = qrcode(0, "M");
+  qr.addData(new URL("/#photo-sharing", origin).href);
+  qr.make();
+
+  const quietZone = 4;
+  const graphic = qr.createSvgTag({ cellSize: 1, margin: quietZone });
+  const printScale = 360 / (qr.getModuleCount() + 2 * quietZone);
+  const printCard = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+    <rect width="600" height="800" fill="#f6efe9"/>
+    <rect x="28" y="28" width="544" height="744" rx="28" fill="none" stroke="#e4d8cf" stroke-width="3"/>
+    <text x="300" y="175" text-anchor="middle" font-family="Georgia,serif" font-size="43" fill="#671e35">Share the memories</text>
+    <g transform="translate(120 230) scale(${printScale})">${graphic}</g>
+    <text x="300" y="654" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#671e35">Scan for the photo-sharing preview</text>
+  </svg>`;
+
+  return {
+    preview: `data:image/svg+xml,${encodeURIComponent(graphic)}`,
+    download: `data:image/svg+xml,${encodeURIComponent(printCard)}`,
+  };
+}
 
 const invitationEvents = ceremonies.slice(1, 4);
 
@@ -159,6 +180,8 @@ function WorkspacePreview() {
 export default async function HomePage() {
   const session = await getSession().catch(() => null);
   const startHref = session ? "/welcome" : "/signup";
+  const appUrl = URL.parse(process.env.NEXT_PUBLIC_APP_URL ?? "");
+  const venueQr = appUrl?.protocol === "https:" || appUrl?.protocol === "http:" ? venueQrImages(appUrl.origin) : null;
 
   return (
     <div id="top" className="font-sans">
@@ -281,7 +304,7 @@ export default async function HomePage() {
             <h2 id="guest-title" className={heading}>Your guests don’t need a login.</h2>
             <p className="mt-3 max-w-xl leading-7 text-text-secondary">One personal link for ceremony details and RSVPs.</p>
 
-            <div className="mt-6 grid gap-3 lg:grid-cols-[1.2fr_0.8fr] lg:items-start lg:gap-6">
+            <div className="mt-6 grid gap-3 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-6">
               <article className="overflow-hidden rounded-2xl border border-border bg-bg-surface">
                 <div className="relative aspect-[3.15] max-h-80">
                   <Image src={weddingPhoto} alt="Shiva and Hasvi under their floral mandap" fill sizes="(min-width: 1024px) 56vw, 94vw" className="object-cover object-[50%_31%]" />
@@ -305,39 +328,64 @@ export default async function HomePage() {
               </article>
             </div>
 
-            <details id="timeline" className="page-anchor group mt-3 rounded-2xl border border-border bg-bg-surface">
+            <details id="timeline" className="page-anchor group mt-3 overflow-hidden rounded-2xl border border-border bg-bg-surface">
               <summary className={`flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-primary [&::-webkit-details-marker]:hidden ${focus}`}>
                 <span className="flex items-center gap-2"><CalendarDays size={16} aria-hidden="true" /> From Roka to Reception</span>
-                <ChevronDown size={16} className="shrink-0 group-open:rotate-180" aria-hidden="true" />
+                <span className="flex items-center gap-3">
+                  <span className="hidden text-xs font-normal text-text-secondary sm:inline">5 events · Separate guest lists</span>
+                  <ChevronDown size={16} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </span>
               </summary>
-              <ol className="grid gap-4 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-5">
-                {ceremonies.map(({ name, date, venue, guests }) => (
-                  <li key={name}>
-                    <time dateTime={date} className="text-xs font-semibold tracking-wider text-primary uppercase">{fullDate.format(new Date(date))}</time>
+              <ol className="relative grid border-t border-border sm:grid-cols-2 lg:grid-cols-5 lg:divide-x lg:divide-border">
+                <span aria-hidden="true" className="pointer-events-none absolute inset-x-6 top-[1.35rem] hidden h-px bg-border lg:block" />
+                {ceremonies.map(({ name, date, time, venue, guests }) => (
+                  <li key={name} className="relative border-b border-border p-4 last:border-b-0 sm:odd:border-r lg:border-b-0 lg:odd:border-r-0">
+                    <span aria-hidden="true" className="mb-2.5 hidden size-2 rounded-full bg-primary ring-4 ring-bg-surface lg:block" />
+                    <time dateTime={date} className="block text-xs font-semibold tracking-wider text-primary uppercase">
+                      {time ? `${shortDate.format(new Date(date))} · ${time}` : fullDate.format(new Date(date))}
+                    </time>
                     <h3 className="mt-1 font-serif text-xl font-semibold">{name}</h3>
                     <p className="mt-1 flex items-center gap-1.5 text-sm text-text-secondary"><MapPin size={14} className="shrink-0" aria-hidden="true" />{venue}</p>
-                    <p className="mt-1 text-sm text-text-secondary">{guests} guests</p>
+                    <p className="mt-2.5">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-bg-selected px-2.5 py-0.5 text-xs font-medium text-primary">
+                        <Users size={12} aria-hidden="true" />
+                        {guests} guests
+                      </span>
+                    </p>
                   </li>
                 ))}
               </ol>
+              <p className="border-t border-border px-4 py-2.5 text-xs text-text-secondary">
+                Guests only see the ceremonies they’re invited to—never the ones they aren’t.
+              </p>
             </details>
 
-            <aside id="photo-sharing" aria-labelledby="photo-title" className="mt-6 grid items-center gap-5 rounded-2xl border border-border bg-soft-button p-4 sm:grid-cols-2 sm:p-6">
+            <aside id="photo-sharing" aria-labelledby="photo-title" className="mt-6 grid items-center gap-6 rounded-2xl border border-border bg-soft-button p-5 sm:p-8 lg:grid-cols-[0.45fr_0.55fr] lg:gap-8">
               <div>
                 <h3 id="photo-title" className="font-serif text-2xl leading-tight font-semibold sm:text-3xl">A gallery everyone can add to.</h3>
                 <p className="mt-2 max-w-sm text-sm leading-6 text-text-secondary">Put a QR card at the venue so guests can share photos straight from their phones.</p>
-                <a href={venueQrDownload} download className={`mt-4 ${secondary}`}>
-                  <Download size={16} aria-hidden="true" /> Download printable QR card
-                </a>
+                {venueQr && (
+                  <a href={venueQr.download} download="venue-qr-card.svg" className={`mt-5 ${secondary}`}>
+                    <Download size={16} aria-hidden="true" /> Download printable QR card
+                  </a>
+                )}
               </div>
-              <div className="grid grid-cols-[5rem_1fr] items-stretch gap-2.5 sm:grid-cols-[6rem_1fr]">
-                <figure className="overflow-hidden rounded-xl border border-photo-card-border bg-bg-canvas">
-                  <Image src={venueQrCard} alt="Share the memories" sizes="96px" className="h-auto w-full" />
-                  <figcaption className="sr-only">{showcaseCouple.name} · Venue QR card</figcaption>
+              <div className="relative pb-3 pl-3 sm:pb-5 sm:pl-5">
+                <figure className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-bg-selected">
+                  <Image src={sangeetPhoto} alt="Guests dancing at Shiva and Hasvi’s Sangeet" fill sizes="(min-width: 1024px) 560px, 90vw" className="object-cover object-[50%_22%]" />
                 </figure>
-                <figure className="relative overflow-hidden rounded-xl bg-bg-selected">
-                  <Image src={sangeetPhoto} alt="Guests dancing at Shiva and Hasvi’s Sangeet" fill sizes="(min-width: 1024px) 500px, 70vw" className="object-cover" />
-                </figure>
+                {venueQr && (
+                  <figure className="absolute bottom-0 left-0 flex w-28 -rotate-2 flex-col items-center gap-1 rounded-xl border border-photo-card-border bg-white p-2.5 text-center shadow-lg sm:w-36 sm:p-3.5">
+                    <span className="flex items-center gap-1 font-serif text-[10px] font-semibold tracking-wide text-primary sm:text-xs">
+                      <Heart size={10} className="fill-primary/15 text-primary" aria-hidden="true" />
+                      {showcaseCouple.initials[0]} &amp; {showcaseCouple.initials[1]}
+                    </span>
+                    <Image src={venueQr.preview} alt="" width={116} height={116} unoptimized className="h-auto w-full" />
+                    <figcaption className="text-[9px] font-medium leading-tight text-text-secondary sm:text-[11px]">
+                      Scan for the photo-sharing preview
+                    </figcaption>
+                  </figure>
+                )}
               </div>
             </aside>
           </div>
@@ -352,14 +400,10 @@ export default async function HomePage() {
         </section>
 
         <section aria-labelledby="closing-title" className="page-shell page-section-end">
-          <aside id="privacy" aria-label="Workspace privacy" className="page-anchor mb-4 flex items-center gap-2.5 rounded-2xl border border-border bg-bg-muted px-4 py-3 text-sm leading-6 text-text-secondary">
-            <LockKeyhole size={18} className="shrink-0 text-primary" aria-hidden="true" />
-            <p><strong className="text-text-primary">Keep your plans private.</strong> Planning notes and expenses are visible only to your wedding team.</p>
-          </aside>
           <div className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-primary px-6 py-9 text-on-primary sm:px-10 sm:py-12">
             <div>
               <h2 id="closing-title" className={heading}>Plan together. Celebrate without the chaos.</h2>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-on-primary/85">{session ? "Open your wedding workspace to continue." : "Create your account to get started."}</p>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-on-primary/85">{session ? "Open your wedding workspace to continue." : "Plan privately with your family and planner—guests only see what you share."}</p>
             </div>
             <Link href={startHref} className="inline-flex min-h-11 items-center rounded-full bg-bg-canvas px-5 py-2.5 text-sm font-semibold text-primary hover:bg-bg-selected focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-on-primary">{session ? "Open Workspace" : "Create an account"}</Link>
           </div>
@@ -381,7 +425,7 @@ export default async function HomePage() {
           <nav aria-label="Celebrate" className="text-sm">
             <h2 className="font-semibold">Celebrate</h2>
             <ul className="mt-2">
-              {[{ label: "Wedding timeline", href: "#timeline" }, { label: "Guest experience", href: "#guest-experience" }, { label: "Photo sharing", href: "#photo-sharing" }, { label: "Privacy", href: "#privacy" }].map(({ label, href }) => (
+              {[{ label: "Wedding timeline", href: "#timeline" }, { label: "Guest experience", href: "#guest-experience" }, { label: "Photo sharing", href: "#photo-sharing" }].map(({ label, href }) => (
                 <li key={href}><a href={href} className={`inline-flex min-h-9 items-center rounded-sm text-text-secondary hover:text-primary ${focus}`}>{label}</a></li>
               ))}
             </ul>
